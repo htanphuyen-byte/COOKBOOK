@@ -73,8 +73,8 @@
       <!-- Form Đăng nhập -->
       <form id="login-form">
         <div class="form-group">
-          <label for="login-email">Email</label>
-          <input type="email" id="login-email" class="form-control" placeholder="nhap@email.com" required />
+          <label for="login-email">Tên đăng nhập hoặc Email</label>
+          <input type="text" id="login-email" class="form-control" placeholder="admin hoặc email@cookbook.vn" required />
         </div>
         <div class="form-group">
           <label for="login-password">Mật khẩu</label>
@@ -85,10 +85,11 @@
         </button>
 
         <div class="demo-accounts-box">
-          <strong>🔑 Tài khoản dùng thử nhanh:</strong>
+          <strong>🔑 Đăng nhập nhanh:</strong>
           <div style="display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap;">
-            <button type="button" class="btn btn-outline btn-sm" id="demo-user-btn">👤 User (Lan Phương)</button>
-            <button type="button" class="btn btn-secondary btn-sm" id="demo-admin-btn">🛡️ Admin</button>
+            <button type="button" class="btn btn-outline btn-sm" id="demo-user-btn">👤 Đặng Hồng Tân</button>
+            <button type="button" class="btn btn-outline btn-sm" id="demo-user2-btn">👤 Nguyễn Thị Huyền Như</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="demo-admin-btn">🛡️ Admin (Nguyễn Phương Anh)</button>
           </div>
         </div>
       </form>
@@ -115,9 +116,9 @@
   </div>
 
   <!-- Scripts (Nạp theo thứ tự: Dữ liệu -> Store -> Tiện ích -> App Logic) -->
-  <script src="js/data.js"></script>
-  <script src="js/store.js"></script>
-  <script src="js/utils.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/data.js?v=2"></script>
+  <script src="js/store.js?v=2"></script>
+  <script src="js/utils.js?v=2"></script>
+  <script src="js/app.js?v=2"></script>
 </body>
 </html>

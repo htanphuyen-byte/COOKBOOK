@@ -1,7 +1,7 @@
 /**
  * js/data.js
- * Mock Data (JSON) khởi tạo ban đầu cho website CookBook.
- * Khi tích hợp Backend/Database thực tế, dữ liệu này sẽ được thay thế bằng API response.
+ * Dữ liệu mẫu (Seed Data) khởi tạo ban đầu cho CookBook.
+ * Được dùng để seed cho SQLite Database (cookbook.db) qua server.py.
  */
 
 window.CookBookData = {
@@ -15,55 +15,46 @@ window.CookBookData = {
     { id: "cat_6", name: "Món Chay", icon: "🥬", description: "Thanh đạm, tốt cho sức khỏe" }
   ],
 
-  // Tài khoản mẫu (Mật khẩu lưu dạng plain text chỉ dùng cho Mock Demo)
+  // Danh sách tài khoản duy nhất trong hệ thống
   users: [
     {
       id: "user_admin",
-      name: "Chef Minh Anh (Admin)",
+      name: "Nguyễn Phương Anh",
+      username: "admin",
       email: "admin@cookbook.vn",
-      password: "admin123",
+      password: "123456",
       role: "admin",
       status: "active",
-      avatar: "https://images.unsplash.com/photo-1583394293214-28ded15ee548?auto=format&fit=crop&w=200&q=80",
-      bio: "Quản trị viên và người sáng lập cộng đồng CookBook.",
+      avatar: "https://ui-avatars.com/api/?name=Nguyen+Phuong+Anh&background=FFB5A7&color=3D405B&bold=true",
+      bio: "Quản trị viên hệ thống CookBook.",
       favorites: ["rec_1", "rec_4", "rec_7"],
       createdAt: "2026-01-05T08:00:00Z"
     },
     {
       id: "user_1",
-      name: "Lan Phương",
-      email: "lanphuong@gmail.com",
+      name: "Đặng Hồng Tân",
+      username: "danghongtan",
+      email: "danghongtan@cookbook.vn",
       password: "123456",
       role: "user",
       status: "active",
-      avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&q=80",
-      bio: "Yêu thích nấu các món ăn Việt truyền thống và làm bánh cuối tuần.",
+      avatar: "https://ui-avatars.com/api/?name=Dang+Hong+Tan&background=B7E4C7&color=3D405B&bold=true",
+      bio: "Đam mê nấu ăn và khám phá ẩm thực Việt.",
       favorites: ["rec_1", "rec_2", "rec_5"],
       createdAt: "2026-02-12T10:30:00Z"
     },
     {
       id: "user_2",
-      name: "Hoàng Nam",
-      email: "hoangnam@gmail.com",
+      name: "Nguyễn Thị Huyền Như",
+      username: "huyennhu",
+      email: "nguyenthihuyennhu@cookbook.vn",
       password: "123456",
       role: "user",
       status: "active",
-      avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80",
-      bio: "Đam mê ẩm thực healthy và các món chế biến nhanh dưới 20 phút.",
+      avatar: "https://ui-avatars.com/api/?name=Huyen+Nhu&background=FFF3B0&color=3D405B&bold=true",
+      bio: "Yêu thích các món bánh ngọt, salad và đồ uống healthy.",
       favorites: ["rec_3", "rec_6"],
       createdAt: "2026-03-01T14:15:00Z"
-    },
-    {
-      id: "user_3",
-      name: "Thảo Vy",
-      email: "thaovy@gmail.com",
-      password: "123456",
-      role: "user",
-      status: "locked",
-      avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=200&q=80",
-      bio: "Thích khám phá đồ uống và món tráng miệng.",
-      favorites: [],
-      createdAt: "2026-03-10T09:00:00Z"
     }
   ],
 
@@ -90,12 +81,12 @@ window.CookBookData = {
       steps: [
         "Rửa sạch xương ống bò, chần qua nước sôi 5 phút với gừng để khử mùi hôi, sau đó rửa lại nước lạnh.",
         "Nướng thơm hành tây, gừng và rang sơ quế, hồi, thảo quả, hạt mùi rồi cho vào túi lọc.",
-        "Hầm xương với 3 lít nước ở lửa nhỏ trong 2–3 tiếng, thường xuyên hớt bọt để nước dùng trong.",
+        "Hầm xương với 3 lít nước ở lửa nhỏ trong 2-3 tiếng, thường xuyên hớt bọt để nước dùng trong.",
         "Cho nạm bò và túi thảo mộc vào nồi nước dùng ninh thêm 45 phút, nêm nước mắm, muối, đường phèn vừa ăn.",
         "Trụng bánh phở qua nước sôi, xếp ra tô cùng thịt nạm thái lát, thịt bò tái, hành lá và chan nước dùng nóng hổi."
       ],
       authorId: "user_admin",
-      authorName: "Chef Minh Anh (Admin)",
+      authorName: "Nguyễn Phương Anh",
       status: "approved",
       featured: true,
       views: 1540,
@@ -120,12 +111,12 @@ window.CookBookData = {
       ],
       steps: [
         "Trộn đều bơ lạt mềm với tỏi băm, chút muối và ngò rí thái nhỏ.",
-        "Phết hỗn hợp bơ tỏi lên mặt bánh mì, đem áp chảo hoặc nướng 3 phút ở 180°C đến khi vàng giòn.",
+        "Phết hỗn hợp bơ tỏi lên mặt bánh mì, đem áp chảo hoặc nướng 3 phút ở 180 độ C đến khi vàng giòn.",
         "Đun nóng chảo chống dính với chút dầu, đập trứng vào chiên lửa vừa đến khi lòng trắng chín, lòng đỏ còn dẻo.",
         "Đặt trứng lên bánh mì nướng, rắc thêm tiêu xay và thưởng thức ngay khi còn nóng."
       ],
       authorId: "user_1",
-      authorName: "Lan Phương",
+      authorName: "Đặng Hồng Tân",
       status: "approved",
       featured: true,
       views: 980,
@@ -151,12 +142,12 @@ window.CookBookData = {
       ],
       steps: [
         "Ướp ức gà với dầu oliu, muối, tiêu và bột tỏi trong 10 phút cho thấm vị.",
-        "Làm nóng chảo, áp chảo ức gà mỗi mặt khoảng 4–5 phút đến khi chín vàng đều, để nghỉ 3 phút rồi thái lát.",
+        "Làm nóng chảo, áp chảo ức gà mỗi mặt khoảng 4-5 phút đến khi chín vàng đều, để nghỉ 3 phút rồi thái lát.",
         "Rửa sạch các loại rau, để ráo nước. Cà chua bi cắt đôi, bơ cắt miếng vừa ăn.",
         "Xếp rau củ và ức gà ra đĩa, rưới đều sốt mè rang lên trên và trộn nhẹ trước khi dùng."
       ],
       authorId: "user_2",
-      authorName: "Hoàng Nam",
+      authorName: "Nguyễn Thị Huyền Như",
       status: "approved",
       featured: false,
       views: 1120,
@@ -187,8 +178,8 @@ window.CookBookData = {
         "Nhúng nhanh bánh sampa qua sữa Matcha rồi xếp lớp dưới đáy hộp, phủ một lớp kem lên trên. Lặp lại 2 lớp.",
         "Bọc kín, để ngăn mát tủ lạnh ít nhất 4 tiếng. Rắc phần bột Matcha còn lại lên mặt bánh trước khi thưởng thức."
       ],
-      authorId: "user_1",
-      authorName: "Lan Phương",
+      authorId: "user_2",
+      authorName: "Nguyễn Thị Huyền Như",
       status: "approved",
       featured: true,
       views: 1340,
@@ -214,12 +205,12 @@ window.CookBookData = {
       steps: [
         "Dùng búa dần nhẹ miếng sườn cho mềm. Trộn đều sườn với mật ong, nước mắm, dầu hào, sả, hành tỏi băm, ướp ít nhất 1 tiếng.",
         "Vo sạch gạo tấm, nấu chín vừa nước để hạt cơm tơi dẻo.",
-        "Nướng sườn bằng nồi chiên không dầu ở 180°C trong 15–18 phút (trở mặt giữa giờ và phết thêm nước ướp).",
+        "Nướng sườn bằng nồi chiên không dầu ở 180 độ C trong 15-18 phút (trở mặt giữa giờ và phết thêm nước ướp).",
         "Làm mỡ hành bằng cách đun nóng dầu ăn rồi đổ vào chén hành lá cắt nhỏ.",
         "Xới cơm ra đĩa, xếp sườn nướng, đồ chua, dưa leo, rưới mỡ hành và dùng kèm nước mắm tỏi ớt."
       ],
       authorId: "user_admin",
-      authorName: "Chef Minh Anh (Admin)",
+      authorName: "Nguyễn Phương Anh",
       status: "approved",
       featured: false,
       views: 1620,
@@ -239,7 +230,7 @@ window.CookBookData = {
         "2 túi lọc trà đen hoặc trà đào",
         "2 cây sả tươi đập dập",
         "1 quả cam vàng (vắt lấy nửa quả, nửa quả cắt lát)",
-        "4–6 miếng đào hộp + 40ml nước siro đào",
+        "4-6 miếng đào hộp + 40ml nước siro đào",
         "30ml nước đường, đá viên"
       ],
       steps: [
@@ -249,7 +240,7 @@ window.CookBookData = {
         "Rót ra ly, trang trí thêm lát cam vàng, miếng đào ngâm và nhánh sả."
       ],
       authorId: "user_2",
-      authorName: "Hoàng Nam",
+      authorName: "Nguyễn Thị Huyền Như",
       status: "approved",
       featured: true,
       views: 890,
@@ -280,7 +271,7 @@ window.CookBookData = {
         "Chan hỗn hợp sốt nấm nóng hổi lên đĩa đậu hũ non và dùng ngay với cơm trắng."
       ],
       authorId: "user_1",
-      authorName: "Lan Phương",
+      authorName: "Đặng Hồng Tân",
       status: "approved",
       featured: false,
       views: 640,
@@ -305,14 +296,14 @@ window.CookBookData = {
         "2 tép tỏi băm, muối, tiêu đen, lá mùi tây"
       ],
       steps: [
-        "Luộc mì Ý trong nước sôi có pha chút muối khoảng 8–9 phút cho đạt độ chín al dente, giữ lại 1 ít nước luộc mì.",
+        "Luộc mì Ý trong nước sôi có pha chút muối khoảng 8-9 phút cho đạt độ chín al dente, giữ lại 1 ít nước luộc mì.",
         "Áp chảo thịt xông khói trên lửa vừa cho ra mỡ và vàng giòn, vớt ra để riêng.",
         "Dùng chảo đó phi thơm tỏi, cho nấm mỡ vào xào chín rồi đổ kem tươi và 2 thìa nước luộc mì vào đun sôi lăn tăn.",
         "Cho mì Ý và phô mai Parmesan vào đảo đều cho sốt bám quyện sợi mì, nêm tiêu đen vừa ăn.",
         "Bày ra đĩa, rắc thịt xông khói giòn và lá mùi tây lên trên."
       ],
-      authorId: "user_2",
-      authorName: "Hoàng Nam",
+      authorId: "user_1",
+      authorName: "Đặng Hồng Tân",
       status: "approved",
       featured: false,
       views: 1050,
@@ -341,8 +332,8 @@ window.CookBookData = {
         "Xay ở tốc độ cao khoảng 45 giây đến khi hỗn hợp sánh mịn hoàn toàn.",
         "Rót ra ly thủy tinh, có thể rắc thêm chút dừa khô giòn lên trên để tăng hương vị."
       ],
-      authorId: "user_1",
-      authorName: "Lan Phương",
+      authorId: "user_2",
+      authorName: "Nguyễn Thị Huyền Như",
       status: "approved",
       featured: false,
       views: 720,
@@ -371,9 +362,9 @@ window.CookBookData = {
         "Làm thấm ướt nhẹ bánh tráng, xếp xà lách, rau thơm, bún, thịt luộc lên trước, đặt tôm và nhánh hẹ ở mép ngoài rồi cuộn chặt tay.",
         "Pha nước chấm: phi thơm tỏi, cho tương đen, bơ đậu phộng và 50ml nước lọc vào khuấy sệt, rắc đậu phộng rang giã dập."
       ],
-      authorId: "user_2",
-      authorName: "Hoàng Nam",
-      status: "pending", // Món này ở trạng thái chờ duyệt để Admin kiểm tra và duyệt
+      authorId: "user_1",
+      authorName: "Đặng Hồng Tân",
+      status: "pending",
       featured: false,
       views: 45,
       likesCount: 0,
@@ -387,8 +378,8 @@ window.CookBookData = {
       id: "cmt_1",
       recipeId: "rec_1",
       userId: "user_1",
-      userName: "Lan Phương",
-      userAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&q=80",
+      userName: "Đặng Hồng Tân",
+      userAvatar: "https://ui-avatars.com/api/?name=Dang+Hong+Tan&background=B7E4C7&color=3D405B&bold=true",
       rating: 5,
       content: "Công thức cực kỳ chuẩn vị! Nước dùng trong và thơm mùi thảo mộc lắm, cả nhà mình ai cũng khen.",
       createdAt: "2026-03-10T10:00:00Z"
@@ -397,8 +388,8 @@ window.CookBookData = {
       id: "cmt_2",
       recipeId: "rec_1",
       userId: "user_2",
-      userName: "Hoàng Nam",
-      userAvatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80",
+      userName: "Nguyễn Thị Huyền Như",
+      userAvatar: "https://ui-avatars.com/api/?name=Huyen+Nhu&background=FFF3B0&color=3D405B&bold=true",
       rating: 5,
       content: "Lần đầu tự nấu phở bò tại nhà mà thành công mỹ mãn nhờ hướng dẫn chi tiết từng bước.",
       createdAt: "2026-03-12T18:30:00Z"
@@ -407,8 +398,8 @@ window.CookBookData = {
       id: "cmt_3",
       recipeId: "rec_2",
       userId: "user_2",
-      userName: "Hoàng Nam",
-      userAvatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80",
+      userName: "Nguyễn Thị Huyền Như",
+      userAvatar: "https://ui-avatars.com/api/?name=Huyen+Nhu&background=FFF3B0&color=3D405B&bold=true",
       rating: 4,
       content: "Làm buổi sáng rất nhanh, bơ tỏi thơm nức mũi luôn.",
       createdAt: "2026-03-13T07:45:00Z"
@@ -417,8 +408,8 @@ window.CookBookData = {
       id: "cmt_4",
       recipeId: "rec_4",
       userId: "user_admin",
-      userName: "Chef Minh Anh (Admin)",
-      userAvatar: "https://images.unsplash.com/photo-1583394293214-28ded15ee548?auto=format&fit=crop&w=200&q=80",
+      userName: "Nguyễn Phương Anh",
+      userAvatar: "https://ui-avatars.com/api/?name=Nguyen+Phuong+Anh&background=FFB5A7&color=3D405B&bold=true",
       rating: 5,
       content: "Tỷ lệ kem và bánh rất hài hòa, vị Matcha không bị đắng gắt. Rất đáng thử!",
       createdAt: "2026-03-15T20:10:00Z"
@@ -427,8 +418,8 @@ window.CookBookData = {
       id: "cmt_5",
       recipeId: "rec_5",
       userId: "user_1",
-      userName: "Lan Phương",
-      userAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&q=80",
+      userName: "Đặng Hồng Tân",
+      userAvatar: "https://ui-avatars.com/api/?name=Dang+Hong+Tan&background=B7E4C7&color=3D405B&bold=true",
       rating: 5,
       content: "Ướp mật ong giúp miếng sườn mềm và lên màu đẹp mắt hơn hẳn.",
       createdAt: "2026-03-19T12:20:00Z"

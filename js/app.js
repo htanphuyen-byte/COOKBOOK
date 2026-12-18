@@ -25,7 +25,8 @@
   const authModal = document.getElementById("auth-modal");
 
   // ==================== INITIALIZATION ====================
-  function init() {
+  async function init() {
+    await Store.init();
     bindGlobalEvents();
     syncNavbarAuth();
     render();
@@ -60,11 +61,11 @@
     });
 
     // Form Đăng nhập
-    document.getElementById("login-form").addEventListener("submit", (e) => {
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const email = document.getElementById("login-email").value;
       const password = document.getElementById("login-password").value;
-      const res = Store.login(email, password);
+      const res = await Store.login(email, password);
       if (!res.ok) {
         Utils.showToast(res.message, "error");
         return;
@@ -76,12 +77,12 @@
     });
 
     // Form Đăng ký
-    document.getElementById("register-form").addEventListener("submit", (e) => {
+    document.getElementById("register-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const name = document.getElementById("reg-name").value;
       const email = document.getElementById("reg-email").value;
       const password = document.getElementById("reg-password").value;
-      const res = Store.register({ name, email, password });
+      const res = await Store.register({ name, email, password });
       if (!res.ok) {
         Utils.showToast(res.message, "error");
         return;
@@ -93,20 +94,30 @@
     });
 
     // Nút đăng nhập nhanh tài khoản mẫu
-    document.getElementById("demo-user-btn").addEventListener("click", () => {
-      const res = Store.login("lanphuong@gmail.com", "123456");
+    document.getElementById("demo-user-btn").addEventListener("click", async () => {
+      const res = await Store.login("danghongtan@cookbook.vn", "123456");
       if (res.ok) {
-        Utils.showToast("Đã đăng nhập tài khoản Lan Phương!", "success");
+        Utils.showToast("Đã đăng nhập tài khoản Đặng Hồng Tân!", "success");
         closeAuthModal();
         syncNavbarAuth();
         render();
       }
     });
 
-    document.getElementById("demo-admin-btn").addEventListener("click", () => {
-      const res = Store.login("admin@cookbook.vn", "admin123");
+    document.getElementById("demo-user2-btn")?.addEventListener("click", async () => {
+      const res = await Store.login("nguyenthihuyennhu@cookbook.vn", "123456");
       if (res.ok) {
-        Utils.showToast("Đã đăng nhập tài khoản Admin!", "success");
+        Utils.showToast("Đã đăng nhập tài khoản Nguyễn Thị Huyền Như!", "success");
+        closeAuthModal();
+        syncNavbarAuth();
+        render();
+      }
+    });
+
+    document.getElementById("demo-admin-btn").addEventListener("click", async () => {
+      const res = await Store.login("admin", "123456");
+      if (res.ok) {
+        Utils.showToast("Đã đăng nhập tài khoản Admin (Nguyễn Phương Anh)!", "success");
         closeAuthModal();
         syncNavbarAuth();
         render();
@@ -535,14 +546,14 @@
     });
   }
 
-  function handleToggleFavorite(recipeId) {
+  async function handleToggleFavorite(recipeId) {
     const user = Store.getCurrentUser();
     if (!user) {
       Utils.showToast("Vui lòng đăng nhập để lưu món ăn yêu thích.", "warning");
       openAuthModal("login");
       return;
     }
-    const res = Store.toggleFavorite(user.id, recipeId);
+    const res = await Store.toggleFavorite(user.id, recipeId);
     if (res.ok) {
       Utils.showToast(
         res.isFavorited ? "Đã thêm vào danh sách yêu thích ❤️" : "Đã bỏ khỏi danh sách yêu thích",
@@ -727,7 +738,7 @@
     });
 
     // Gửi bình luận
-    document.getElementById("comment-form").addEventListener("submit", (e) => {
+    document.getElementById("comment-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const user = Store.getCurrentUser();
       if (!user) {
@@ -738,7 +749,7 @@
       const content = document.getElementById("comment-content").value;
       if (!content.trim()) return;
 
-      const res = Store.addComment({
+      const res = await Store.addComment({
         recipeId: recipe.id,
         user,
         rating: state.selectedRating,
@@ -937,7 +948,7 @@
       reader.readAsDataURL(file);
     });
 
-    document.getElementById("recipe-form").addEventListener("submit", (e) => {
+    document.getElementById("recipe-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const user = Store.getCurrentUser();
       const ingredients = document
@@ -956,7 +967,7 @@
         urlInput.value.trim() ||
         (editing ? editing.image : Utils.FALLBACK_IMAGE);
 
-      const res = Store.saveRecipe(
+      const res = await Store.saveRecipe(
         {
           id: editing ? editing.id : null,
           title: document.getElementById("rec-title").value,
@@ -1053,9 +1064,9 @@
       btn.addEventListener("click", () => navigateTo("create", { recipeId: btn.getAttribute("data-id") }));
     });
     document.querySelectorAll(".js-del-my").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         if (!confirm("Bạn có chắc muốn xóa công thức này không?")) return;
-        const res = Store.deleteRecipe(btn.getAttribute("data-id"), user);
+        const res = await Store.deleteRecipe(btn.getAttribute("data-id"), user);
         if (res.ok) {
           Utils.showToast("Đã xóa công thức.", "info");
           syncNavbarAuth();
@@ -1120,9 +1131,9 @@
       </section>
     `;
 
-    document.getElementById("profile-form").addEventListener("submit", (e) => {
+    document.getElementById("profile-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const res = Store.updateProfile(user.id, {
+      const res = await Store.updateProfile(user.id, {
         name: document.getElementById("prof-name").value,
         avatar: document.getElementById("prof-avatar").value,
         bio: document.getElementById("prof-bio").value,

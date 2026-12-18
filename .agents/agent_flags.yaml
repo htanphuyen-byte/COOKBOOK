@@ -1,0 +1,28 @@
+# Cấu hình gắn cờ hành vi cho AI Agent (Agent Behavior Flags)
+# Đọc file này đầu phiên để bật/tắt nhanh quy tắc cho từng dự án mà không cần sửa các file .md chi tiết.
+# Lưu ý: Yêu cầu trực tiếp của người dùng trong phiên chat hiện tại luôn có độ ưu tiên cao hơn file này.
+
+project:
+  name: "CookBook"
+  adapted: true # Đổi thành true sau khi chạy .agents/edit_for_agents.md
+
+git:
+  allow_auto_commit: false # false = chỉ đề xuất lệnh; true = cho phép Agent tự chạy git commit
+  allow_auto_push: false # false = chỉ đề xuất lệnh; true = cho phép Agent tự chạy git push
+  always_print_git_commands: true # Luôn in khối lệnh git add / commit / push trong phản hồi
+  forbid_force_flags: true # Cấm -f / --force / --no-verify nếu chưa có xác nhận rõ
+  check_gitignore_before_add: true # Bắt buộc đối chiếu .gitignore trước khi add file
+  forbidden_commit_keywords: [] # Ví dụ: ["PROJ", "WIP", "phase"]
+
+checks:
+  run_tests_before_done: true # Bắt buộc chạy test thật của dự án trước khi báo hoàn tất
+  run_lint_and_typecheck: true # Chạy lint và typecheck nếu dự án có cấu hình
+  check_no_em_en_dash: true # Quét 0 ký tự \u2014 và \u2013 trong UI, code, comment
+  require_regression_test_on_fix: true # Sửa bug phải kèm test tái hiện (fail trước, pass sau)
+
+workflow:
+  response_language: "vi" # "vi" | "en" | "auto"
+  auto_adapt_if_unconfigured: true # Tự chạy .agents/edit_for_agents.md nếu phát hiện placeholder {{...}}
+  require_plan_for_multi_file: true # Trình bày kế hoạch trước khi sửa nhiều file / refactor lớn
+  ask_before_destructive_ops: true # Hỏi trước khi xóa hàng loạt, migrate DB, đụng production
+  clean_comments_no_ai_or_ticket: true # Cấm ghi mã ticket nội bộ hay tên AI/skill vào comment code

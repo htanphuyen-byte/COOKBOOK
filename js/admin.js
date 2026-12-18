@@ -21,7 +21,8 @@
   const catModal = document.getElementById("admin-cat-modal");
   const previewModal = document.getElementById("admin-preview-modal");
 
-  function init() {
+  async function init() {
+    await Store.init();
     bindEvents();
     checkAdminAccess();
   }
@@ -50,11 +51,11 @@
 
   function bindEvents() {
     // Đăng nhập tại Admin Gate
-    document.getElementById("admin-login-form").addEventListener("submit", (e) => {
+    document.getElementById("admin-login-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const email = document.getElementById("adm-email").value;
       const pass = document.getElementById("adm-pass").value;
-      const res = Store.login(email, pass);
+      const res = await Store.login(email, pass);
       if (!res.ok) {
         Utils.showToast(res.message, "error");
         return;
@@ -67,11 +68,13 @@
       checkAdminAccess();
     });
 
-    document.getElementById("quick-admin-login").addEventListener("click", () => {
-      const res = Store.login("admin@cookbook.vn", "admin123");
+    document.getElementById("quick-admin-login").addEventListener("click", async () => {
+      const res = await Store.login("admin", "123456");
       if (res.ok) {
-        Utils.showToast("Đã đăng nhập tài khoản Admin mẫu!", "success");
+        Utils.showToast("Đã đăng nhập tài khoản Admin (Nguyễn Phương Anh)!", "success");
         checkAdminAccess();
+      } else {
+        Utils.showToast(res.message || "Đăng nhập thất bại", "error");
       }
     });
 
@@ -96,10 +99,10 @@
       checkAdminAccess();
     });
 
-    document.getElementById("reset-demo-btn").addEventListener("click", () => {
+    document.getElementById("reset-demo-btn").addEventListener("click", async () => {
       if (!confirm("Khôi phục toàn bộ dữ liệu về mặc định ban đầu?")) return;
-      Store.resetDemoData();
-      Store.login("admin@cookbook.vn", "admin123");
+      await Store.resetDemoData();
+      await Store.login("admin", "123456");
       Utils.showToast("Đã khôi phục dữ liệu mẫu!", "success");
       updatePendingBadge();
       renderTab();
@@ -114,7 +117,7 @@
     });
 
     // Submit Form Món ăn
-    document.getElementById("admin-recipe-form").addEventListener("submit", (e) => {
+    document.getElementById("admin-recipe-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const currentUser = Store.getCurrentUser();
       const id = document.getElementById("adm-rec-id").value || null;
@@ -141,7 +144,7 @@
           .filter(Boolean)
       };
 
-      const res = Store.saveRecipe(payload, currentUser);
+      const res = await Store.saveRecipe(payload, currentUser);
       if (res.ok) {
         Utils.showToast(id ? "Đã cập nhật món ăn!" : "Đã thêm món ăn mới!", "success");
         recipeModal.classList.add("hidden");
@@ -153,10 +156,10 @@
     });
 
     // Submit Form Danh mục
-    document.getElementById("admin-cat-form").addEventListener("submit", (e) => {
+    document.getElementById("admin-cat-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const id = document.getElementById("adm-cat-id").value || null;
-      const res = Store.saveCategory({
+      const res = await Store.saveCategory({
         id,
         name: document.getElementById("adm-cat-name").value,
         icon: document.getElementById("adm-cat-icon").value,
@@ -347,16 +350,16 @@
       });
     });
     document.querySelectorAll(".js-approve-rec").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        Store.updateRecipeStatus(btn.getAttribute("data-id"), "approved");
+      btn.addEventListener("click", async () => {
+        await Store.updateRecipeStatus(btn.getAttribute("data-id"), "approved");
         Utils.showToast("Đã duyệt công thức! Món ăn đã hiển thị trên trang chủ.", "success");
         updatePendingBadge();
         renderTab();
       });
     });
     document.querySelectorAll(".js-reject-rec").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        Store.updateRecipeStatus(btn.getAttribute("data-id"), "rejected");
+      btn.addEventListener("click", async () => {
+        await Store.updateRecipeStatus(btn.getAttribute("data-id"), "rejected");
         Utils.showToast("Đã từ chối công thức.", "warning");
         updatePendingBadge();
         renderTab();
@@ -429,16 +432,16 @@
       previewModal.classList.add("hidden");
     });
 
-    document.getElementById("modal-approve-btn")?.addEventListener("click", () => {
-      Store.updateRecipeStatus(r.id, "approved");
+    document.getElementById("modal-approve-btn")?.addEventListener("click", async () => {
+      await Store.updateRecipeStatus(r.id, "approved");
       Utils.showToast("Đã duyệt công thức! Món ăn đã hiển thị trên trang chủ.", "success");
       previewModal.classList.add("hidden");
       updatePendingBadge();
       renderTab();
     });
 
-    document.getElementById("modal-reject-btn")?.addEventListener("click", () => {
-      Store.updateRecipeStatus(r.id, "rejected");
+    document.getElementById("modal-reject-btn")?.addEventListener("click", async () => {
+      await Store.updateRecipeStatus(r.id, "rejected");
       Utils.showToast("Đã từ chối công thức.", "warning");
       previewModal.classList.add("hidden");
       updatePendingBadge();
@@ -535,9 +538,9 @@
       btn.addEventListener("click", () => openRecipeModal(btn.getAttribute("data-id")));
     });
     document.querySelectorAll(".js-adm-del-rec").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         if (!confirm("Xóa món ăn này vĩnh viễn?")) return;
-        Store.deleteRecipe(btn.getAttribute("data-id"), Store.getCurrentUser());
+        await Store.deleteRecipe(btn.getAttribute("data-id"), Store.getCurrentUser());
         Utils.showToast("Đã xóa món ăn.", "info");
         updatePendingBadge();
         renderRecipes();
@@ -623,9 +626,9 @@
       btn.addEventListener("click", () => openCatModal(btn.getAttribute("data-id")));
     });
     document.querySelectorAll(".js-del-cat").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         if (!confirm("Bạn có chắc muốn xóa danh mục này?")) return;
-        const res = Store.deleteCategory(btn.getAttribute("data-id"));
+        const res = await Store.deleteCategory(btn.getAttribute("data-id"));
         if (!res.ok) {
           Utils.showToast(res.message, "error");
           return;
@@ -712,8 +715,8 @@
     `;
 
     document.querySelectorAll(".js-toggle-user").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const res = Store.toggleUserStatus(btn.getAttribute("data-id"));
+      btn.addEventListener("click", async () => {
+        const res = await Store.toggleUserStatus(btn.getAttribute("data-id"));
         if (res.ok) {
           Utils.showToast(
             res.user.status === "locked" ? `Đã khóa tài khoản ${res.user.name}` : `Đã mở khóa tài khoản ${res.user.name}`,
@@ -777,9 +780,9 @@
     `;
 
     document.querySelectorAll(".js-del-cmt").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         if (!confirm("Xóa bình luận này?")) return;
-        Store.deleteComment(btn.getAttribute("data-id"));
+        await Store.deleteComment(btn.getAttribute("data-id"));
         Utils.showToast("Đã xóa bình luận.", "info");
         renderComments();
       });

@@ -1,74 +1,61 @@
 /**
  * js/store.js
- * Tầng quản lý dữ liệu (Data Access Layer) sử dụng LocalStorage.
- * Tách biệt hoàn toàn logic lưu trữ khỏi giao diện để dễ dàng nâng cấp lên REST API / Database sau này.
+ * Tầng quản lý dữ liệu (Data Access Layer) kết nối REST API tới SQLite Database (cookbook.db).
+ * Chỉ lưu ID phiên đăng nhập hiện tại trong localStorage; toàn bộ dữ liệu nằm trong SQLite.
  */
 
 window.CookBookStore = (function () {
-  const STORAGE_KEYS = {
-    USERS: "cookbook_users_v1",
-    CATEGORIES: "cookbook_categories_v1",
-    RECIPES: "cookbook_recipes_v1",
-    COMMENTS: "cookbook_comments_v1",
-    CURRENT_USER_ID: "cookbook_current_user_id_v1"
+  const SESSION_KEY = "cookbook_current_user_id_v1";
+
+  let cache = {
+    users: [],
+    categories: [],
+    recipes: [],
+    comments: []
   };
 
-  // --- Khởi tạo dữ liệu từ Mock Data nếu LocalStorage chưa có ---
-  function init() {
-    const mock = window.CookBookData;
-    if (!localStorage.getItem(STORAGE_KEYS.CATEGORIES)) {
-      save(STORAGE_KEYS.CATEGORIES, mock.categories);
-    }
-    if (!localStorage.getItem(STORAGE_KEYS.USERS)) {
-      save(STORAGE_KEYS.USERS, mock.users);
-    }
-    if (!localStorage.getItem(STORAGE_KEYS.RECIPES)) {
-      save(STORAGE_KEYS.RECIPES, mock.recipes);
-    }
-    if (!localStorage.getItem(STORAGE_KEYS.COMMENTS)) {
-      save(STORAGE_KEYS.COMMENTS, mock.comments);
-    }
+  async function apiRequest(url, options = {}) {
+    const res = await fetch(url, {
+      headers: { "Content-Type": "application/json" },
+      ...options
+    });
+    return res.json();
   }
 
-  function load(key, fallback = []) {
+  async function refresh() {
     try {
-      const raw = localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : fallback;
+      const data = await apiRequest("/api/bootstrap");
+      cache.users = data.users || [];
+      cache.categories = data.categories || [];
+      cache.recipes = data.recipes || [];
+      cache.comments = data.comments || [];
     } catch (err) {
-      console.error("Lỗi đọc LocalStorage:", err);
-      return fallback;
+      console.warn("Không kết nối được backend API, dùng dữ liệu mẫu tạm thời:", err);
+      const mock = window.CookBookData;
+      cache.users = mock.users || [];
+      cache.categories = mock.categories || [];
+      cache.recipes = mock.recipes || [];
+      cache.comments = mock.comments || [];
     }
   }
 
-  function save(key, data) {
-    try {
-      localStorage.setItem(key, JSON.stringify(data));
-    } catch (err) {
-      console.error("Lỗi ghi LocalStorage:", err);
-    }
+  async function init() {
+    await refresh();
   }
-
-  function generateId(prefix) {
-    return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-  }
-
-  // Khởi tạo ngay khi script được nạp
-  init();
 
   // ==================== AUTH & USERS ====================
   function getUsers() {
-    return load(STORAGE_KEYS.USERS, []);
+    return cache.users;
   }
 
   function getUserById(id) {
-    return getUsers().find((u) => u.id === id) || null;
+    return cache.users.find((u) => u.id === id) || null;
   }
 
   function getCurrentUser() {
-    const userId = localStorage.getItem(STORAGE_KEYS.CURRENT_USER_ID);
+    const userId = localStorage.getItem(SESSION_KEY);
     if (!userId) return null;
     const user = getUserById(userId);
-    // Nếu tài khoản bị khóa trong lúc đang đăng nhập -> tự động đăng xuất
     if (!user || user.status === "locked") {
       logout();
       return null;
@@ -76,268 +63,141 @@ window.CookBookStore = (function () {
     return user;
   }
 
-  function login(email, password) {
-    const users = getUsers();
-    const user = users.find(
-      (u) => u.email.toLowerCase() === email.trim().toLowerCase() && u.password === password
-    );
-    if (!user) {
-      return { ok: false, message: "Email hoặc mật khẩu không chính xác." };
+  async function login(identifier, password) {
+    const res = await apiRequest("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ identifier, password })
+    });
+    if (res.ok && res.user) {
+      localStorage.setItem(SESSION_KEY, res.user.id);
+      await refresh();
     }
-    if (user.status === "locked") {
-      return { ok: false, message: "Tài khoản của bạn đã bị khóa bởi Quản trị viên." };
-    }
-    localStorage.setItem(STORAGE_KEYS.CURRENT_USER_ID, user.id);
-    return { ok: true, user };
+    return res;
   }
 
-  function register({ name, email, password }) {
-    const users = getUsers();
-    const exists = users.some((u) => u.email.toLowerCase() === email.trim().toLowerCase());
-    if (exists) {
-      return { ok: false, message: "Email này đã được sử dụng." };
+  async function register({ name, email, password }) {
+    const res = await apiRequest("/api/auth/register", {
+      method: "POST",
+      body: JSON.stringify({ name, email, password })
+    });
+    if (res.ok && res.user) {
+      localStorage.setItem(SESSION_KEY, res.user.id);
+      await refresh();
     }
-    const newUser = {
-      id: generateId("user"),
-      name: name.trim(),
-      email: email.trim().toLowerCase(),
-      password,
-      role: "user",
-      status: "active",
-      avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(name.trim())}&background=FFB5A7&color=3D405B&bold=true`,
-      bio: "Thành viên mới của cộng đồng CookBook.",
-      favorites: [],
-      createdAt: new Date().toISOString()
-    };
-    users.push(newUser);
-    save(STORAGE_KEYS.USERS, users);
-    localStorage.setItem(STORAGE_KEYS.CURRENT_USER_ID, newUser.id);
-    return { ok: true, user: newUser };
+    return res;
   }
 
   function logout() {
-    localStorage.removeItem(STORAGE_KEYS.CURRENT_USER_ID);
+    localStorage.removeItem(SESSION_KEY);
   }
 
-  function updateProfile(userId, updates) {
-    const users = getUsers();
-    const idx = users.findIndex((u) => u.id === userId);
-    if (idx === -1) return { ok: false, message: "Không tìm thấy người dùng." };
-
-    users[idx] = {
-      ...users[idx],
-      name: updates.name !== undefined ? updates.name.trim() : users[idx].name,
-      bio: updates.bio !== undefined ? updates.bio.trim() : users[idx].bio,
-      avatar: updates.avatar !== undefined && updates.avatar.trim() ? updates.avatar.trim() : users[idx].avatar,
-      password: updates.password ? updates.password : users[idx].password
-    };
-    save(STORAGE_KEYS.USERS, users);
-
-    // Đồng bộ tên tác giả trong công thức & bình luận nếu đổi tên
-    if (updates.name) {
-      const recipes = getRecipes().map((r) =>
-        r.authorId === userId ? { ...r, authorName: users[idx].name } : r
-      );
-      save(STORAGE_KEYS.RECIPES, recipes);
-
-      const comments = getComments().map((c) =>
-        c.userId === userId
-          ? { ...c, userName: users[idx].name, userAvatar: users[idx].avatar }
-          : c
-      );
-      save(STORAGE_KEYS.COMMENTS, comments);
-    }
-
-    return { ok: true, user: users[idx] };
+  async function updateProfile(userId, updates) {
+    const res = await apiRequest(`/api/users/${encodeURIComponent(userId)}/profile`, {
+      method: "PUT",
+      body: JSON.stringify(updates)
+    });
+    if (res.ok) await refresh();
+    return res;
   }
 
-  function toggleUserStatus(userId) {
-    const users = getUsers();
-    const idx = users.findIndex((u) => u.id === userId);
-    if (idx === -1) return { ok: false, message: "Không tìm thấy tài khoản." };
-    if (users[idx].role === "admin") {
-      return { ok: false, message: "Không thể khóa tài khoản Quản trị viên." };
-    }
-    users[idx].status = users[idx].status === "active" ? "locked" : "active";
-    save(STORAGE_KEYS.USERS, users);
-    return { ok: true, user: users[idx] };
+  async function toggleUserStatus(userId) {
+    const res = await apiRequest(`/api/users/${encodeURIComponent(userId)}/toggle-status`, {
+      method: "POST",
+      body: JSON.stringify({})
+    });
+    if (res.ok) await refresh();
+    return res;
   }
 
   // ==================== CATEGORIES ====================
   function getCategories() {
-    return load(STORAGE_KEYS.CATEGORIES, []);
+    return cache.categories;
   }
 
   function getCategoryById(id) {
-    return getCategories().find((c) => c.id === id) || null;
+    return cache.categories.find((c) => c.id === id) || null;
   }
 
-  function saveCategory({ id, name, icon, description }) {
-    const categories = getCategories();
-    if (id) {
-      const idx = categories.findIndex((c) => c.id === id);
-      if (idx === -1) return { ok: false, message: "Không tìm thấy danh mục." };
-      categories[idx] = { ...categories[idx], name: name.trim(), icon: icon.trim() || "🍽️", description: description.trim() };
-    } else {
-      categories.push({
-        id: generateId("cat"),
-        name: name.trim(),
-        icon: icon.trim() || "🍽️",
-        description: description.trim()
-      });
-    }
-    save(STORAGE_KEYS.CATEGORIES, categories);
-    return { ok: true };
+  async function saveCategory({ id, name, icon, description }) {
+    const res = await apiRequest("/api/categories", {
+      method: "POST",
+      body: JSON.stringify({ id, name, icon, description })
+    });
+    if (res.ok) await refresh();
+    return res;
   }
 
-  function deleteCategory(id) {
-    const recipes = getRecipes();
-    const used = recipes.some((r) => r.categoryId === id);
-    if (used) {
-      return { ok: false, message: "Danh mục này đang có công thức sử dụng. Hãy chuyển hoặc xóa công thức trước." };
-    }
-    const filtered = getCategories().filter((c) => c.id !== id);
-    save(STORAGE_KEYS.CATEGORIES, filtered);
-    return { ok: true };
+  async function deleteCategory(id) {
+    const res = await apiRequest(`/api/categories/${encodeURIComponent(id)}`, {
+      method: "DELETE"
+    });
+    if (res.ok) await refresh();
+    return res;
   }
 
   // ==================== RECIPES ====================
   function getRecipes() {
-    return load(STORAGE_KEYS.RECIPES, []);
+    return cache.recipes;
   }
 
   function getApprovedRecipes() {
-    return getRecipes().filter((r) => r.status === "approved");
+    return cache.recipes.filter((r) => r.status === "approved");
   }
 
   function getRecipeById(id) {
-    return getRecipes().find((r) => r.id === id) || null;
+    return cache.recipes.find((r) => r.id === id) || null;
   }
 
-  function incrementRecipeViews(id) {
-    const recipes = getRecipes();
-    const idx = recipes.findIndex((r) => r.id === id);
-    if (idx !== -1) {
-      recipes[idx].views = (recipes[idx].views || 0) + 1;
-      save(STORAGE_KEYS.RECIPES, recipes);
+  async function incrementRecipeViews(id) {
+    const target = getRecipeById(id);
+    if (target) target.views = (target.views || 0) + 1;
+    try {
+      await apiRequest(`/api/recipes/${encodeURIComponent(id)}/view`, {
+        method: "POST",
+        body: JSON.stringify({})
+      });
+    } catch (_) {
+      // Bỏ qua lỗi đếm view
     }
   }
 
-  function saveRecipe(recipePayload, currentUser) {
-    const recipes = getRecipes();
-    if (recipePayload.id) {
-      const idx = recipes.findIndex((r) => r.id === recipePayload.id);
-      if (idx === -1) return { ok: false, message: "Không tìm thấy công thức." };
-      const existing = recipes[idx];
-      // Chỉ tác giả hoặc admin mới được sửa
-      if (currentUser.role !== "admin" && existing.authorId !== currentUser.id) {
-        return { ok: false, message: "Bạn không có quyền chỉnh sửa công thức này." };
-      }
-      recipes[idx] = {
-        ...existing,
-        title: recipePayload.title.trim(),
-        categoryId: recipePayload.categoryId,
-        cookTime: Number(recipePayload.cookTime),
-        servings: Number(recipePayload.servings),
-        difficulty: recipePayload.difficulty,
-        image: recipePayload.image,
-        description: recipePayload.description.trim(),
-        ingredients: recipePayload.ingredients,
-        steps: recipePayload.steps,
-        featured: recipePayload.featured !== undefined ? Boolean(recipePayload.featured) : existing.featured,
-        // Nếu user sửa bài đã bị từ chối thì đưa lại trạng thái chờ duyệt
-        status:
-          currentUser.role === "admin"
-            ? recipePayload.status || existing.status
-            : existing.status === "rejected"
-              ? "pending"
-              : existing.status
-      };
-      save(STORAGE_KEYS.RECIPES, recipes);
-      return { ok: true, recipe: recipes[idx] };
-    } else {
-      const newRecipe = {
-        id: generateId("rec"),
-        title: recipePayload.title.trim(),
-        categoryId: recipePayload.categoryId,
-        cookTime: Number(recipePayload.cookTime),
-        servings: Number(recipePayload.servings),
-        difficulty: recipePayload.difficulty,
-        image: recipePayload.image,
-        description: recipePayload.description.trim(),
-        ingredients: recipePayload.ingredients,
-        steps: recipePayload.steps,
-        authorId: currentUser.id,
-        authorName: currentUser.name,
-        status: currentUser.role === "admin" ? "approved" : "pending",
-        featured: Boolean(recipePayload.featured && currentUser.role === "admin"),
-        views: 0,
-        likesCount: 0,
-        createdAt: new Date().toISOString()
-      };
-      recipes.unshift(newRecipe);
-      save(STORAGE_KEYS.RECIPES, recipes);
-      return { ok: true, recipe: newRecipe };
-    }
+  async function saveRecipe(recipePayload, currentUser) {
+    const res = await apiRequest("/api/recipes", {
+      method: "POST",
+      body: JSON.stringify({
+        ...recipePayload,
+        userId: currentUser.id
+      })
+    });
+    if (res.ok) await refresh();
+    return res;
   }
 
-  function deleteRecipe(id, currentUser) {
-    const recipes = getRecipes();
-    const target = recipes.find((r) => r.id === id);
-    if (!target) return { ok: false, message: "Không tìm thấy công thức." };
-    if (currentUser.role !== "admin" && target.authorId !== currentUser.id) {
-      return { ok: false, message: "Bạn không có quyền xóa công thức này." };
-    }
-    save(
-      STORAGE_KEYS.RECIPES,
-      recipes.filter((r) => r.id !== id)
-    );
-    // Xóa bình luận liên quan
-    save(
-      STORAGE_KEYS.COMMENTS,
-      getComments().filter((c) => c.recipeId !== id)
-    );
-    // Xóa khỏi danh sách yêu thích của mọi user
-    const users = getUsers().map((u) => ({
-      ...u,
-      favorites: (u.favorites || []).filter((fid) => fid !== id)
-    }));
-    save(STORAGE_KEYS.USERS, users);
-    return { ok: true };
+  async function deleteRecipe(id) {
+    const res = await apiRequest(`/api/recipes/${encodeURIComponent(id)}`, {
+      method: "DELETE"
+    });
+    if (res.ok) await refresh();
+    return res;
   }
 
-  function updateRecipeStatus(id, status) {
-    const recipes = getRecipes();
-    const idx = recipes.findIndex((r) => r.id === id);
-    if (idx === -1) return { ok: false, message: "Không tìm thấy công thức." };
-    recipes[idx].status = status; // 'approved' | 'rejected' | 'pending'
-    save(STORAGE_KEYS.RECIPES, recipes);
-    return { ok: true, recipe: recipes[idx] };
+  async function updateRecipeStatus(id, status) {
+    const res = await apiRequest(`/api/recipes/${encodeURIComponent(id)}/status`, {
+      method: "POST",
+      body: JSON.stringify({ status })
+    });
+    if (res.ok) await refresh();
+    return res;
   }
 
   // ==================== FAVORITES ====================
-  function toggleFavorite(userId, recipeId) {
-    const users = getUsers();
-    const uIdx = users.findIndex((u) => u.id === userId);
-    if (uIdx === -1) return { ok: false, message: "Vui lòng đăng nhập." };
-
-    const favorites = users[uIdx].favorites || [];
-    const exists = favorites.includes(recipeId);
-    users[uIdx].favorites = exists
-      ? favorites.filter((id) => id !== recipeId)
-      : [...favorites, recipeId];
-    save(STORAGE_KEYS.USERS, users);
-
-    // Cập nhật bộ đếm likesCount trên công thức
-    const recipes = getRecipes();
-    const rIdx = recipes.findIndex((r) => r.id === recipeId);
-    if (rIdx !== -1) {
-      const currentLikes = recipes[rIdx].likesCount || 0;
-      recipes[rIdx].likesCount = exists ? Math.max(0, currentLikes - 1) : currentLikes + 1;
-      save(STORAGE_KEYS.RECIPES, recipes);
-    }
-
-    return { ok: true, isFavorited: !exists };
+  async function toggleFavorite(userId, recipeId) {
+    const res = await apiRequest("/api/favorites/toggle", {
+      method: "POST",
+      body: JSON.stringify({ userId, recipeId })
+    });
+    if (res.ok) await refresh();
+    return res;
   }
 
   function isFavorited(user, recipeId) {
@@ -347,11 +207,11 @@ window.CookBookStore = (function () {
 
   // ==================== COMMENTS & RATINGS ====================
   function getComments() {
-    return load(STORAGE_KEYS.COMMENTS, []);
+    return cache.comments;
   }
 
   function getCommentsByRecipe(recipeId) {
-    return getComments()
+    return cache.comments
       .filter((c) => c.recipeId === recipeId)
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
   }
@@ -366,35 +226,34 @@ window.CookBookStore = (function () {
     };
   }
 
-  function addComment({ recipeId, user, rating, content }) {
+  async function addComment({ recipeId, user, rating, content }) {
     if (!user) return { ok: false, message: "Bạn cần đăng nhập để bình luận." };
-    const comments = getComments();
-    const newComment = {
-      id: generateId("cmt"),
-      recipeId,
-      userId: user.id,
-      userName: user.name,
-      userAvatar: user.avatar,
-      rating: Number(rating),
-      content: content.trim(),
-      createdAt: new Date().toISOString()
-    };
-    comments.unshift(newComment);
-    save(STORAGE_KEYS.COMMENTS, comments);
-    return { ok: true, comment: newComment };
+    const res = await apiRequest("/api/comments", {
+      method: "POST",
+      body: JSON.stringify({
+        recipeId,
+        userId: user.id,
+        rating,
+        content
+      })
+    });
+    if (res.ok) await refresh();
+    return res;
   }
 
-  function deleteComment(commentId) {
-    const filtered = getComments().filter((c) => c.id !== commentId);
-    save(STORAGE_KEYS.COMMENTS, filtered);
-    return { ok: true };
+  async function deleteComment(commentId) {
+    const res = await apiRequest(`/api/comments/${encodeURIComponent(commentId)}`, {
+      method: "DELETE"
+    });
+    if (res.ok) await refresh();
+    return res;
   }
 
   // ==================== ADMIN STATS & RESET ====================
   function getDashboardStats() {
-    const users = getUsers();
-    const recipes = getRecipes();
-    const comments = getComments();
+    const users = cache.users;
+    const recipes = cache.recipes;
+    const comments = cache.comments;
     const totalFavorites = recipes.reduce((sum, r) => sum + (r.likesCount || 0), 0);
 
     return {
@@ -408,16 +267,19 @@ window.CookBookStore = (function () {
     };
   }
 
-  function resetDemoData() {
-    localStorage.removeItem(STORAGE_KEYS.CATEGORIES);
-    localStorage.removeItem(STORAGE_KEYS.USERS);
-    localStorage.removeItem(STORAGE_KEYS.RECIPES);
-    localStorage.removeItem(STORAGE_KEYS.COMMENTS);
-    localStorage.removeItem(STORAGE_KEYS.CURRENT_USER_ID);
-    init();
+  async function resetDemoData() {
+    logout();
+    const res = await apiRequest("/api/reset", {
+      method: "POST",
+      body: JSON.stringify({})
+    });
+    if (res.ok) await refresh();
+    return res;
   }
 
   return {
+    init,
+    refresh,
     getUsers,
     getUserById,
     getCurrentUser,
