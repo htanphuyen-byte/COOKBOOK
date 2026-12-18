@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CookBook — Chia Sẻ Công Thức Nấu Ăn Ngon Mỗi Ngày</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- ==================== NAVBAR ==================== -->
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a href="#home" class="brand" data-view="home">
+        <span class="brand-logo">🍳</span>
+        <span>CookBook</span>
+      </a>
+
+      <nav class="nav-links" id="nav-links">
+        <button class="nav-link active" data-view="home">Trang chủ</button>
+        <button class="nav-link" data-view="saved">Đã lưu (<span id="saved-count">0</span>)</button>
+        <button class="nav-link" data-view="create">Đăng công thức</button>
+        <button class="nav-link" data-view="my-recipes">Công thức của tôi</button>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="admin.html" class="btn btn-outline btn-sm" id="admin-link-btn" title="Trang Quản trị Admin">
+          ⚙️ Quản trị
+        </a>
+
+        <!-- Khi chưa đăng nhập -->
+        <button class="btn btn-primary btn-sm" id="open-auth-btn">Đăng nhập</button>
+
+        <!-- Khi đã đăng nhập -->
+        <div class="user-pill hidden" id="user-pill" title="Trang cá nhân">
+          <img id="nav-user-avatar" src="" alt="Avatar" />
+          <span id="nav-user-name">Người dùng</span>
+        </div>
+        <button class="btn btn-outline btn-sm hidden" id="logout-btn">Đăng xuất</button>
+
+        <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="container" id="app-main">
+    <!-- Nội dung các trang sẽ được render động bởi js/app.js -->
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="footer">
+    <div class="container">
+      <p><strong>CookBook</strong> — Cộng đồng chia sẻ công thức nấu ăn ấm cúng &amp; sáng tạo 🍲💛</p>
+      <p style="margin-top: 6px; font-size: 0.82rem;">
+        Xây dựng bằng HTML5, CSS3 &amp; Vanilla JavaScript (Mock JSON + LocalStorage)
+      </p>
+    </div>
+  </footer>
+
+  <!-- ==================== AUTH MODAL (ĐĂNG NHẬP / ĐĂNG KÝ) ==================== -->
+  <div class="modal-backdrop hidden" id="auth-modal">
+    <div class="modal-card">
+      <button class="modal-close" id="close-auth-modal" aria-label="Đóng">✕</button>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" data-auth-tab="login">Đăng nhập</button>
+        <button class="auth-tab" data-auth-tab="register">Đăng ký</button>
+      </div>
+
+      <!-- Form Đăng nhập -->
+      <form id="login-form">
+        <div class="form-group">
+          <label for="login-email">Email</label>
+          <input type="email" id="login-email" class="form-control" placeholder="nhap@email.com" required />
+        </div>
+        <div class="form-group">
+          <label for="login-password">Mật khẩu</label>
+          <input type="password" id="login-password" class="form-control" placeholder="••••••" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 6px;">
+          Đăng nhập ngay
+        </button>
+
+        <div class="demo-accounts-box">
+          <strong>🔑 Tài khoản dùng thử nhanh:</strong>
+          <div style="display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap;">
+            <button type="button" class="btn btn-outline btn-sm" id="demo-user-btn">👤 User (Lan Phương)</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="demo-admin-btn">🛡️ Admin</button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Form Đăng ký -->
+      <form id="register-form" class="hidden">
+        <div class="form-group">
+          <label for="reg-name">Họ và tên</label>
+          <input type="text" id="reg-name" class="form-control" placeholder="Ví dụ: Minh Thư" required />
+        </div>
+        <div class="form-group">
+          <label for="reg-email">Email</label>
+          <input type="email" id="reg-email" class="form-control" placeholder="minhthu@gmail.com" required />
+        </div>
+        <div class="form-group">
+          <label for="reg-password">Mật khẩu (tối thiểu 6 ký tự)</label>
+          <input type="password" id="reg-password" class="form-control" minlength="6" placeholder="••••••" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 6px;">
+          Tạo tài khoản mới
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Scripts (Nạp theo thứ tự: Dữ liệu -> Store -> Tiện ích -> App Logic) -->
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
