@@ -141,10 +141,12 @@
     });
   }
 
+  // Bộ định tuyến (Router) chuyển view theo kiểu SPA không cần tải lại trang
   function navigateTo(view, options = {}) {
     const protectedViews = ["saved", "create", "my-recipes", "profile"];
     const currentUser = Store.getCurrentUser();
 
+    // Chặn các trang yêu cầu đăng nhập và bật Modal Auth nếu chưa có phiên
     if (protectedViews.includes(view) && !currentUser) {
       Utils.showToast("Vui lòng đăng nhập để sử dụng tính năng này.", "warning");
       openAuthModal("login");
@@ -937,6 +939,7 @@
       }
     });
 
+    // Đọc file ảnh từ máy bằng FileReader (Base64) để xem trước và lưu trực tiếp vào DB
     fileInput.addEventListener("change", (e) => {
       const file = e.target.files[0];
       if (!file) return;

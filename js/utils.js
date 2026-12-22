@@ -24,6 +24,7 @@ window.CookBookUtils = (function () {
       </svg>`
     );
 
+  // Chống lỗi bảo mật XSS: mã hóa ký tự HTML đặc biệt trước khi chèn vào innerHTML
   function escapeHtml(str) {
     if (str === null || str === undefined) return "";
     return String(str)

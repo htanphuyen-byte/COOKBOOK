@@ -27,6 +27,7 @@
     checkAdminAccess();
   }
 
+  // Kiểm tra quyền Admin: chỉ cho vào Dashboard khi role === "admin"
   function checkAdminAccess() {
     const user = Store.getCurrentUser();
     if (!user || user.role !== "admin") {
@@ -367,6 +368,7 @@
     });
   }
 
+  // Mở Modal xem trước đầy đủ nguyên liệu & các bước để Admin kiểm tra trước khi duyệt
   function openPreviewModal(recipeId) {
     const r = Store.getRecipeById(recipeId);
     if (!r) return;

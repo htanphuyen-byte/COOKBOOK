@@ -4,9 +4,11 @@
  * Chỉ lưu ID phiên đăng nhập hiện tại trong localStorage; toàn bộ dữ liệu nằm trong SQLite.
  */
 
+// Dùng IIFE để đóng gói biến nội bộ (cache, SESSION_KEY), tránh xung đột phạm vi toàn cục
 window.CookBookStore = (function () {
   const SESSION_KEY = "cookbook_current_user_id_v1";
 
+  // Bản sao dữ liệu trong RAM để các hàm get* đọc đồng bộ cực nhanh sau khi init()
   let cache = {
     users: [],
     categories: [],
@@ -14,6 +16,7 @@ window.CookBookStore = (function () {
     comments: []
   };
 
+  // Hàm gọi REST API dùng chung (tự gắn header JSON và parse response)
   async function apiRequest(url, options = {}) {
     const res = await fetch(url, {
       headers: { "Content-Type": "application/json" },
@@ -22,6 +25,7 @@ window.CookBookStore = (function () {
     return res.json();
   }
 
+  // Tải lại toàn bộ dữ liệu mới nhất từ SQLite; fallback sang Mock Data nếu mở file tĩnh
   async function refresh() {
     try {
       const data = await apiRequest("/api/bootstrap");
@@ -56,6 +60,7 @@ window.CookBookStore = (function () {
     const userId = localStorage.getItem(SESSION_KEY);
     if (!userId) return null;
     const user = getUserById(userId);
+    // Tự động đăng xuất nếu tài khoản vừa bị Admin khóa
     if (!user || user.status === "locked") {
       logout();
       return null;

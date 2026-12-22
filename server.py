@@ -31,7 +31,9 @@ def gen_id(prefix):
 
 def get_conn():
     conn = sqlite3.connect(DB_PATH)
+    # Trả kết quả SQL dạng dict-like để truy cập theo tên cột (vd: row["name"])
     conn.row_factory = sqlite3.Row
+    # Bật kiểm tra khóa ngoại để đảm bảo tính toàn vẹn dữ liệu giữa các bảng
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
 
@@ -43,6 +45,7 @@ def init_db(force_reset=False):
     conn = get_conn()
     cur = conn.cursor()
 
+    # Tạo 5 bảng chính; nguyên liệu & các bước lưu dạng chuỗi JSON trong recipes
     cur.executescript(
         """
         CREATE TABLE IF NOT EXISTS users (
@@ -295,6 +298,7 @@ def seed_db(conn):
 
 
 def serialize_user(row, fav_ids=None):
+    # Cố tình không trả trường password về frontend để đảm bảo bảo mật
     return {
         "id": row["id"],
         "name": row["name"],
@@ -319,6 +323,7 @@ def serialize_recipe(row):
         "difficulty": row["difficulty"],
         "image": row["image"],
         "description": row["description"],
+        # Chuyển chuỗi JSON lưu trong SQLite thành mảng JavaScript
         "ingredients": json.loads(row["ingredients_json"] or "[]"),
         "steps": json.loads(row["steps_json"] or "[]"),
         "authorId": row["author_id"],
@@ -345,6 +350,7 @@ def serialize_comment(row):
 
 
 def get_bootstrap_data():
+    # Gom toàn bộ dữ liệu ban đầu trong 1 request để frontend nạp nhanh và đồng bộ cache
     conn = get_conn()
     cur = conn.cursor()
 
