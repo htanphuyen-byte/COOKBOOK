@@ -68,6 +68,7 @@ window.CookBookStore = (function () {
     return user;
   }
 
+  // Gửi thông tin đăng nhập lên server; nếu hợp lệ thì lưu ID phiên vào localStorage và đồng bộ cache
   async function login(identifier, password) {
     const res = await apiRequest("/api/auth/login", {
       method: "POST",
@@ -80,6 +81,7 @@ window.CookBookStore = (function () {
     return res;
   }
 
+  // Đăng ký tài khoản mới vào SQLite rồi tự động đăng nhập luôn
   async function register({ name, email, password }) {
     const res = await apiRequest("/api/auth/register", {
       method: "POST",
@@ -92,10 +94,12 @@ window.CookBookStore = (function () {
     return res;
   }
 
+  // Xóa ID phiên khỏi localStorage để đăng xuất
   function logout() {
     localStorage.removeItem(SESSION_KEY);
   }
 
+  // Cập nhật hồ sơ người dùng (PUT) và làm mới cache để đồng bộ tên tác giả mới
   async function updateProfile(userId, updates) {
     const res = await apiRequest(`/api/users/${encodeURIComponent(userId)}/profile`, {
       method: "PUT",
@@ -123,6 +127,7 @@ window.CookBookStore = (function () {
     return cache.categories.find((c) => c.id === id) || null;
   }
 
+  // Lưu danh mục (có id -> sửa, không có id -> thêm mới)
   async function saveCategory({ id, name, icon, description }) {
     const res = await apiRequest("/api/categories", {
       method: "POST",
@@ -145,6 +150,7 @@ window.CookBookStore = (function () {
     return cache.recipes;
   }
 
+  // Chỉ lấy các món đã được Admin duyệt ("approved") để hiển thị ra trang chủ
   function getApprovedRecipes() {
     return cache.recipes.filter((r) => r.status === "approved");
   }
@@ -153,6 +159,7 @@ window.CookBookStore = (function () {
     return cache.recipes.find((r) => r.id === id) || null;
   }
 
+  // Tăng lượt xem ngay trên RAM (optimistic update) rồi gửi API cộng dồn vào SQLite
   async function incrementRecipeViews(id) {
     const target = getRecipeById(id);
     if (target) target.views = (target.views || 0) + 1;
@@ -166,6 +173,7 @@ window.CookBookStore = (function () {
     }
   }
 
+  // Gửi công thức mới hoặc cập nhật công thức cũ; kèm userId để server kiểm tra quyền
   async function saveRecipe(recipePayload, currentUser) {
     const res = await apiRequest("/api/recipes", {
       method: "POST",
@@ -196,6 +204,7 @@ window.CookBookStore = (function () {
   }
 
   // ==================== FAVORITES ====================
+  // Thả tim / bỏ tim món ăn trên SQLite và cập nhật lại số lượt thích
   async function toggleFavorite(userId, recipeId) {
     const res = await apiRequest("/api/favorites/toggle", {
       method: "POST",
@@ -221,6 +230,7 @@ window.CookBookStore = (function () {
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
   }
 
+  // Tính điểm sao trung bình (làm tròn 1 chữ số thập phân) và tổng số lượt đánh giá của 1 món
   function getRecipeRatingStats(recipeId) {
     const list = getCommentsByRecipe(recipeId);
     if (list.length === 0) return { avg: 0, count: 0 };
@@ -255,6 +265,7 @@ window.CookBookStore = (function () {
   }
 
   // ==================== ADMIN STATS & RESET ====================
+  // Tổng hợp số liệu thống kê cho 4 thẻ Overview trên trang Admin
   function getDashboardStats() {
     const users = cache.users;
     const recipes = cache.recipes;

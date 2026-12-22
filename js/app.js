@@ -242,11 +242,13 @@
   }
 
   // ==================== 1. HOME & SEARCH/FILTER ====================
+  // Kiểm tra xem người dùng có đang nhập từ khóa hoặc chọn bộ lọc nào không
   function isFiltering() {
     const f = state.filters;
     return f.keyword.trim() !== "" || f.categoryId !== "all" || f.timeRange !== "all" || f.difficulty !== "all";
   }
 
+  // Lọc kết hợp theo: từ khóa (tên, mô tả, nguyên liệu) + danh mục + độ khó + khoảng thời gian nấu
   function getFilteredRecipes() {
     const f = state.filters;
     const kw = f.keyword.trim().toLowerCase();
@@ -437,6 +439,7 @@
     bindRecipeCardEvents();
   }
 
+  // Render 1 thẻ món ăn (Recipe Card) kèm badge danh mục, nút thả tim và điểm sao trung bình
   function renderRecipeCard(recipe) {
     const currentUser = Store.getCurrentUser();
     const category = Store.getCategoryById(recipe.categoryId);
@@ -533,6 +536,7 @@
     document.getElementById("empty-reset-btn")?.addEventListener("click", resetFilters);
   }
 
+  // Gắn sự kiện click mở trang chi tiết và nút tim (dùng stopPropagation để không kích hoạt click vào thẻ)
   function bindRecipeCardEvents() {
     document.querySelectorAll(".js-open-detail").forEach((el) => {
       el.addEventListener("click", () => {
@@ -548,6 +552,7 @@
     });
   }
 
+  // Xử lý thả tim / bỏ tim món ăn; nếu chưa đăng nhập thì mở Modal Đăng nhập
   async function handleToggleFavorite(recipeId) {
     const user = Store.getCurrentUser();
     if (!user) {
@@ -567,6 +572,7 @@
   }
 
   // ==================== 2. RECIPE DETAIL & COMMENTS ====================
+  // Render trang chi tiết công thức: nguyên liệu (checklist), các bước nấu, bình luận & đánh giá 1-5 sao
   function renderDetail(recipeId) {
     const recipe = Store.getRecipeById(recipeId);
     if (!recipe) {
@@ -765,6 +771,7 @@
   }
 
   // ==================== 3. SAVED RECIPES ====================
+  // Render trang "Danh sách đã lưu" lọc các món nằm trong mảng user.favorites
   function renderSavedRecipes() {
     const user = Store.getCurrentUser();
     const favIds = new Set(user.favorites || []);
@@ -799,6 +806,7 @@
   }
 
   // ==================== 4. CREATE / EDIT RECIPE ====================
+  // Render form tạo mới hoặc chỉnh sửa công thức (dùng chung 1 form dựa theo state.editingRecipeId)
   function renderRecipeForm() {
     const categories = Store.getCategories();
     const editing = state.editingRecipeId ? Store.getRecipeById(state.editingRecipeId) : null;
@@ -1004,6 +1012,7 @@
   }
 
   // ==================== 5. MY RECIPES ====================
+  // Render danh sách công thức do chính người dùng hiện tại đăng (kèm trạng thái Chờ duyệt / Đã duyệt / Từ chối)
   function renderMyRecipes() {
     const user = Store.getCurrentUser();
     const myRecipes = Store.getRecipes().filter((r) => r.authorId === user.id);
@@ -1080,6 +1089,7 @@
   }
 
   // ==================== 6. PROFILE ====================
+  // Render trang cá nhân cho phép cập nhật tên, avatar, giới thiệu và đổi mật khẩu
   function renderProfile() {
     const user = Store.getCurrentUser();
 

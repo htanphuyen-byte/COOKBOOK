@@ -43,6 +43,7 @@
     renderTab();
   }
 
+  // Cập nhật số lượng bài đang chờ duyệt lên huy hiệu (badge) ở Sidebar
   function updatePendingBadge() {
     const pendingCount = Store.getRecipes().filter((r) => r.status === "pending").length;
     const badge = document.getElementById("pending-badge");
@@ -176,6 +177,7 @@
     });
   }
 
+  // Điều hướng nội dung bên phải theo tab đang chọn ở Sidebar
   function renderTab() {
     const titles = {
       overview: "Thống kê tổng quan",
@@ -290,6 +292,7 @@
     bindApprovalActions();
   }
 
+  // Render bảng danh sách công thức chờ duyệt / bị từ chối kèm nút Xem, Duyệt, Từ chối
   function renderApprovalTable(list, isRejected = false) {
     if (list.length === 0) {
       return `<div style="padding: 32px; text-align: center; color: var(--text-secondary);">
@@ -454,6 +457,7 @@
   }
 
   // ==================== 3. MANAGE RECIPES ====================
+  // Render bảng quản lý toàn bộ món ăn (tìm kiếm theo tên/tác giả + Thêm/Sửa/Xóa)
   function renderRecipes() {
     const kw = state.recipeSearch.trim().toLowerCase();
     const recipes = Store.getRecipes().filter((r) =>
@@ -576,6 +580,7 @@
   }
 
   // ==================== 4. MANAGE CATEGORIES ====================
+  // Render bảng quản lý danh mục món ăn (Thêm/Sửa/Xóa; không cho xóa danh mục đang có món sử dụng)
   function renderCategories() {
     const categories = Store.getCategories();
     const recipes = Store.getRecipes();
@@ -652,6 +657,7 @@
   }
 
   // ==================== 5. MANAGE USERS ====================
+  // Render bảng quản lý người dùng (cho phép Khóa hoặc Mở khóa tài khoản thành viên)
   function renderUsers() {
     const users = Store.getUsers();
 
@@ -733,6 +739,7 @@
   }
 
   // ==================== 6. MANAGE COMMENTS ====================
+  // Render bảng quản lý toàn bộ bình luận và đánh giá sao (cho phép Admin xóa bình luận vi phạm)
   function renderComments() {
     const comments = Store.getComments().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 

@@ -392,6 +392,7 @@ class CookBookHandler(SimpleHTTPRequestHandler):
         pass
 
     def send_json(self, status_code, payload):
+        # Đóng gói dict Python thành chuỗi JSON UTF-8, tắt cache trình duyệt để luôn nhận dữ liệu mới
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status_code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -401,6 +402,7 @@ class CookBookHandler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def read_json_body(self):
+        # Đọc đúng số byte theo header Content-Length rồi parse từ JSON string sang dict
         length = int(self.headers.get("Content-Length", "0") or 0)
         if length == 0:
             return {}
@@ -411,15 +413,17 @@ class CookBookHandler(SimpleHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = parsed.path
 
-        # Bảo vệ file nhạy cảm / nội bộ
+        # Bảo vệ file nhạy cảm / nội bộ: chặn tải trực tiếp database, source server hoặc thư mục .git
         if path in ("/cookbook.db", "/server.py") or path.startswith("/.git"):
             self.send_error(403, "Forbidden")
             return
 
+        # API trả toàn bộ dữ liệu khởi tạo cho frontend (users, categories, recipes, comments)
         if path == "/api/bootstrap":
             self.send_json(200, get_bootstrap_data())
             return
 
+        # Mặc định truy cập "/" sẽ trả về trang chủ index.html
         if path == "/":
             self.path = "/index.html"
         super().do_GET()
@@ -431,6 +435,7 @@ class CookBookHandler(SimpleHTTPRequestHandler):
         cur = conn.cursor()
 
         try:
+            # 1. Đăng nhập: hỗ trợ nhập username (vd: "admin") hoặc email; dùng tham số "?" để chống SQL Injection
             if path == "/api/auth/login":
                 identifier = (data.get("identifier") or data.get("email") or "").strip().lower()
                 password = data.get("password") or ""
@@ -444,10 +449,12 @@ class CookBookHandler(SimpleHTTPRequestHandler):
                 if row["status"] == "locked":
                     self.send_json(200, {"ok": False, "message": "Tài khoản của bạn đã bị khóa bởi Quản trị viên."})
                     return
+                # Lấy danh sách ID món ăn user đã yêu thích từ bảng trung gian favorites
                 favs = [r["recipe_id"] for r in cur.execute("SELECT recipe_id FROM favorites WHERE user_id = ?", (row["id"],)).fetchall()]
                 self.send_json(200, {"ok": True, "user": serialize_user(row, favs)})
                 return
 
+            # 2. Đăng ký tài khoản mới: kiểm tra trùng email/username trước khi INSERT
             if path == "/api/auth/register":
                 name = (data.get("name") or "").strip()
                 email = (data.get("email") or "").strip().lower()
@@ -475,6 +482,7 @@ class CookBookHandler(SimpleHTTPRequestHandler):
                 self.send_json(200, {"ok": True, "user": serialize_user(row, [])})
                 return
 
+            # 3. Khóa / mở khóa tài khoản người dùng (chặn không cho tự khóa tài khoản admin)
             if path.startswith("/api/users/") and path.endswith("/toggle-status"):
                 uid = path.split("/")[3]
                 row = cur.execute("SELECT * FROM users WHERE id = ?", (uid,)).fetchone()
@@ -491,6 +499,7 @@ class CookBookHandler(SimpleHTTPRequestHandler):
                 self.send_json(200, {"ok": True, "user": serialize_user(updated)})
                 return
 
+            # 4. Thêm mới hoặc cập nhật danh mục món ăn (có id -> UPDATE, chưa có -> INSERT)
             if path == "/api/categories":
                 cid = data.get("id")
                 name = (data.get("name") or "").strip()
@@ -511,6 +520,7 @@ class CookBookHandler(SimpleHTTPRequestHandler):
                 self.send_json(200, {"ok": True, "id": cid})
                 return
 
+            # 5. Tạo mới hoặc chỉnh sửa công thức nấu ăn (kiểm tra quyền sở hữu ở server)
             if path == "/api/recipes":
                 rid = data.get("id")
                 user_id = data.get("userId")
@@ -538,6 +548,7 @@ class CookBookHandler(SimpleHTTPRequestHandler):
                         self.send_json(403, {"ok": False, "message": "Bạn không có quyền chỉnh sửa công thức này."})
                         return
 
+                    # Nếu là Admin đăng/sửa -> giữ hoặc đặt trực tiếp trạng thái; User đăng mới -> chờ duyệt ("pending")
                     featured = int(bool(data.get("featured"))) if "featured" in data else existing["featured"]
                     if user["role"] == "admin":
                         status = data.get("status") or existing["status"]
@@ -567,6 +578,7 @@ class CookBookHandler(SimpleHTTPRequestHandler):
                 self.send_json(200, {"ok": True, "recipe": serialize_recipe(row)})
                 return
 
+            # 6. Admin duyệt ("approved") hoặc từ chối ("rejected") công thức người dùng gửi lên
             if path.startswith("/api/recipes/") and path.endswith("/status"):
                 rid = path.split("/")[3]
                 status = data.get("status")
@@ -576,6 +588,7 @@ class CookBookHandler(SimpleHTTPRequestHandler):
                 self.send_json(200, {"ok": True, "recipe": serialize_recipe(row) if row else None})
                 return
 
+            # 7. Tăng bộ đếm lượt xem khi người dùng mở trang chi tiết món ăn
             if path.startswith("/api/recipes/") and path.endswith("/view"):
                 rid = path.split("/")[3]
                 cur.execute("UPDATE recipes SET views = views + 1 WHERE id = ?", (rid,))
@@ -583,6 +596,7 @@ class CookBookHandler(SimpleHTTPRequestHandler):
                 self.send_json(200, {"ok": True})
                 return
 
+            # 8. Bật/tắt yêu thích: thêm hoặc xóa dòng trong bảng favorites, đồng thời cộng/trừ likes_count
             if path == "/api/favorites/toggle":
                 uid = data.get("userId")
                 rid = data.get("recipeId")
@@ -604,6 +618,7 @@ class CookBookHandler(SimpleHTTPRequestHandler):
                 self.send_json(200, {"ok": True, "isFavorited": is_fav})
                 return
 
+            # 9. Thêm bình luận và điểm đánh giá sao (1-5) cho món ăn
             if path == "/api/comments":
                 uid = data.get("userId")
                 rid = data.get("recipeId")
@@ -625,6 +640,7 @@ class CookBookHandler(SimpleHTTPRequestHandler):
                 self.send_json(200, {"ok": True, "comment": serialize_comment(row)})
                 return
 
+            # 10. Khôi phục toàn bộ SQLite Database về trạng thái dữ liệu mẫu ban đầu
             if path == "/api/reset":
                 conn.close()
                 init_db(force_reset=True)
@@ -645,6 +661,7 @@ class CookBookHandler(SimpleHTTPRequestHandler):
         cur = conn.cursor()
 
         try:
+            # Cập nhật hồ sơ cá nhân và đồng bộ tên/avatar mới sang các công thức & bình luận cũ của user
             if path.startswith("/api/users/") and path.endswith("/profile"):
                 uid = path.split("/")[3]
                 row = cur.execute("SELECT * FROM users WHERE id = ?", (uid,)).fetchone()
@@ -682,6 +699,7 @@ class CookBookHandler(SimpleHTTPRequestHandler):
         cur = conn.cursor()
 
         try:
+            # Xóa danh mục: chặn xóa nếu vẫn còn công thức thuộc danh mục đó
             if path.startswith("/api/categories/"):
                 cid = path.split("/")[3]
                 used = cur.execute("SELECT 1 FROM recipes WHERE category_id = ?", (cid,)).fetchone()
@@ -693,6 +711,7 @@ class CookBookHandler(SimpleHTTPRequestHandler):
                 self.send_json(200, {"ok": True})
                 return
 
+            # Xóa công thức: dọn sạch bình luận và lượt yêu thích liên quan để tránh dữ liệu mồ côi
             if path.startswith("/api/recipes/"):
                 rid = path.split("/")[3]
                 cur.execute("DELETE FROM recipes WHERE id = ?", (rid,))
